@@ -1,0 +1,7 @@
+mss
+pillow
+requests
+pyttsx3
+keyboard
+pycaw
+comtypes
