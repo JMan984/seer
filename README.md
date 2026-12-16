@@ -15,13 +15,14 @@ Details and the download: https://seer.jm4n.xyz
 - Voice picker + speed slider: any Windows voice, speed 100-400.
 - Duck game volume while Seer speaks, then it comes back.
 - Region picker: drag a box over the area to watch instead of editing settings.json.
-- Hold-tilde rapid mode: describes every second while you sweep a room.
+- Hold-tilde rapid mode: describes every second while you sweep a room (double-tap tilde locks it on).
 - Ctrl+tilde replays the last description.
 - Profiles: save interval + toggles per game, swap from the dropdown.
 
 ## Hotkeys
 
 - Tilde ` : start/stop describing (works while the game has focus)
+- Double-tap tilde : lock rapid mode on, no holding needed. A single tap stops and clears the lock.
 - Ctrl+tilde : repeat the last description
 - Both are changeable in settings.json ("hotkey", "repeat_hotkey")
 

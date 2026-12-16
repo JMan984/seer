@@ -308,7 +308,8 @@ class CaptureWorker(threading.Thread):
                 str(self.settings.data.get("hotkey", "`")))
         except Exception:
             held = False
-        return 1.0 if held else float(
+        locked = bool(getattr(getattr(self, "app", None), "rapid_lock", False))
+        return 1.0 if (held or locked) else float(
             self.settings.data.get("interval_seconds", 2.5))
 
     def run(self):
@@ -362,6 +363,8 @@ class SeerApp:
         self.filter_win = None
         self.sub_win = None
         self.last_text = ""
+        self.rapid_lock = False
+        self._last_tap = 0.0
 
         outer = ttk.Frame(root, padding=12)
         outer.grid(sticky="nsew")
@@ -475,12 +478,31 @@ class SeerApp:
         try:
             import keyboard
             key = str(self.settings.data.get("hotkey", "`"))
-            keyboard.add_hotkey(key, lambda: self.root.after(0, self.toggle))
             rkey = str(self.settings.data.get("repeat_hotkey", "ctrl+`"))
+
+            def on_tap():
+                now = time.monotonic()
+                if now - self._last_tap < 0.35:
+                    self._last_tap = 0.0
+
+                    def lock_rapid():
+                        self.rapid_lock = True
+                        if not (self.worker and self.worker.running):
+                            self.toggle()
+                        self.set_status(
+                            "rapid locked on - describing every second."
+                            " single tap stops.")
+
+                    self.root.after(0, lock_rapid)
+                else:
+                    self._last_tap = now
+                    self.root.after(0, self.toggle)
+
+            keyboard.add_hotkey(key, on_tap)
             keyboard.add_hotkey(
                 rkey, lambda: self.root.after(0, self.repeat_last))
-            self.set_status("ready - " + key + " starts, " + rkey +
-                            " repeats last")
+            self.set_status("ready - " + key + " starts, double-tap " + key +
+                            " locks rapid, " + rkey + " repeats last")
         except Exception:
             self.set_status("ready (button only, hotkeys unavailable)")
 
@@ -646,10 +668,12 @@ class SeerApp:
             self.worker.running = False
             self.worker.wake.set()
             self.worker = None
+            self.rapid_lock = False
             self.start_btn.configure(text="Start describing")
             self.set_status("stopped - press " +
                             str(self.settings.data.get("hotkey", "`")))
             return
+        self.rapid_lock = False
         brain = self.brain_key()
         self.settings.data["brain"] = brain
         if brain in CF_MODELS:
@@ -683,6 +707,7 @@ class SeerApp:
         self.worker = CaptureWorker(self.settings, self.on_text,
                                     self.set_status, self.show_frame,
                                     self.force_flag)
+        self.worker.app = self
         self.worker.start()
         self.start_btn.configure(text="Stop")
 
